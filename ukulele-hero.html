@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌺 Ukulele Hero</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sun:#fbbf24; --wood:#92400e; --wood2:#78350f; --wood3:#6b3a0f;
+  --sand:#f5e6c8; --sand2:#e8d5a3;
+  --s0:#e11d7a; --g0:#fb7eb5;
+  --s1:#0ea5c8; --g1:#67e8f9;
+  --s2:#16a34a; --g2:#4ade80;
+  --s3:#f97316; --g3:#fcd34d;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:'Nunito',sans-serif;
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;
+  overflow:hidden;
+  color:#fff;
+  /* Fondo: atardecer hawaiano */
+  background:linear-gradient(180deg,
+    #0d1f3c 0%,
+    #1a3a6b 18%,
+    #2d6a8a 32%,
+    #e8834a 52%,
+    #d4522a 65%,
+    #8b2252 80%,
+    #3d0e30 100%);
+}
+
+/* Estrellas/brillo de fondo */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(circle 2px at 15% 20%,rgba(255,255,255,.7) 0%,transparent 100%),
+    radial-gradient(circle 1px at 35% 10%,rgba(255,255,255,.5) 0%,transparent 100%),
+    radial-gradient(circle 2px at 70% 15%,rgba(255,255,255,.8) 0%,transparent 100%),
+    radial-gradient(circle 1px at 85% 8%,rgba(255,255,255,.6) 0%,transparent 100%),
+    radial-gradient(circle 1px at 55% 22%,rgba(255,255,255,.4) 0%,transparent 100%),
+    radial-gradient(circle 1px at 25% 30%,rgba(255,255,255,.3) 0%,transparent 100%),
+    radial-gradient(ellipse 120% 40% at 50% 110%,rgba(14,165,200,.35) 0%,transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+#app{
+  width:100%;max-width:560px;
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;align-items:center;
+  height:100vh;
+  padding:0;
+}
+
+/* ── HEADER ── */
+#site-header{
+  text-align:center;padding:14px 20px 6px;width:100%;flex-shrink:0;
+}
+#site-header h1{
+  font-family:'Pacifico',cursive;
+  font-size:clamp(26px,7vw,42px);
+  color:var(--sun);
+  text-shadow:2px 3px 0 var(--wood2),0 0 25px rgba(251,191,36,.5);
+  line-height:1;
+}
+#site-header p{color:rgba(245,230,200,.6);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-top:2px;}
+
+/* ── TOP BAR ── */
+#top-bar{
+  width:100%;display:flex;justify-content:space-between;align-items:center;
+  padding:5px 14px;flex-shrink:0;gap:8px;
+}
+#song-info{display:flex;align-items:center;gap:6px;flex:1;min-width:0;}
+#viz{display:flex;align-items:flex-end;gap:2px;height:16px;flex-shrink:0;}
+.vbar{width:3px;border-radius:2px;transition:height .08s;}
+#vb0{background:var(--s0)}#vb1{background:var(--s1)}
+#vb2{background:var(--s2)}#vb3{background:var(--s3)}
+#song-label{font-size:11px;font-weight:700;color:var(--sand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85;}
+#stats-row{display:flex;gap:10px;flex-shrink:0;}
+.stat{display:flex;flex-direction:column;align-items:center;}
+.stat-lbl{font-size:8px;color:rgba(245,230,200,.4);letter-spacing:1px;text-transform:uppercase;}
+.stat-val{font-size:13px;font-weight:800;font-family:'Pacifico',cursive;}
+#v-score{color:var(--sun);}#v-streak{color:var(--g2);}#v-mult{color:var(--g0);}
+
+#pause-btn{
+  display:none;background:rgba(0,0,0,.3);
+  border:1.5px solid rgba(251,191,36,.4);color:var(--sand2);
+  padding:3px 10px;border-radius:16px;cursor:pointer;
+  font-family:'Nunito',sans-serif;font-size:10px;font-weight:800;
+  letter-spacing:.5px;transition:all .15s;flex-shrink:0;
+}
+#pause-btn:hover{border-color:var(--sun);color:var(--sun);}
+#pause-btn.active{border-color:var(--sun);color:var(--sun);background:rgba(251,191,36,.15);}
+
+/* ── PROGRESS BAR ── */
+#prog-bar{width:100%;height:3px;background:rgba(0,0,0,.4);flex-shrink:0;}
+#prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--s1),var(--s3),var(--s0));transition:width .12s linear;}
+
+/* ── GAME AREA — el ukelele ocupa todo el espacio ── */
+#game-area{
+  width:100%;flex:1;
+  position:relative;
+  overflow:hidden;
+  display:flex;flex-direction:column;
+}
+
+/* Canvas de notas — ocupa toda el area */
+#gh-canvas{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  z-index:2;
+}
+
+/* ── UKELELE SVG PRIMER PLANO ── */
+/* El ukelele se dibuja grande, centrado, con las cuerdas como carriles */
+#uke-stage{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  z-index:1; /* detrás del canvas pero visible */
+  pointer-events:none;
+}
+
+/* Botones de tecla — encima del todo, zona inferior */
+#key-row{
+  position:absolute;bottom:0;left:0;right:0;
+  height:70px;
+  display:flex;
+  z-index:10;
+}
+
+.key-btn{
+  flex:1;border:none;cursor:pointer;background:transparent;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;
+  font-family:'Nunito',sans-serif;font-weight:800;font-size:10px;
+  color:rgba(255,255,255,.55);letter-spacing:.5px;
+  transition:filter .06s,transform .06s;
+  border-right:1px solid rgba(255,255,255,.06);
+}
+.key-btn:last-child{border-right:none;}
+.key-dot{width:14px;height:14px;border-radius:50%;margin-bottom:1px;}
+#k0 .key-dot{background:var(--s0);box-shadow:0 0 8px var(--s0);}
+#k1 .key-dot{background:var(--s1);box-shadow:0 0 8px var(--s1);}
+#k2 .key-dot{background:var(--s2);box-shadow:0 0 8px var(--s2);}
+#k3 .key-dot{background:var(--s3);box-shadow:0 0 8px var(--s3);}
+.key-note{font-size:8px;opacity:.45;}
+.key-btn.act{filter:brightness(2.4) saturate(1.7);transform:scaleY(.9);opacity:1;}
+
+/* ── FEEDBACK & COMBO ── */
+#feedback{
+  position:absolute;top:32%;left:50%;transform:translateX(-50%);
+  font-family:'Pacifico',cursive;font-size:24px;
+  pointer-events:none;z-index:20;opacity:0;white-space:nowrap;
+  text-shadow:0 2px 10px rgba(0,0,0,.7);
+}
+#combo-disp{
+  position:absolute;left:14px;top:14px;z-index:20;
+  font-size:12px;font-weight:800;color:var(--g2);
+  opacity:0;transition:opacity .3s;
+}
+#diff-badge{
+  position:absolute;right:12px;top:12px;z-index:20;
+  font-size:10px;font-weight:800;padding:3px 10px;border-radius:16px;
+  letter-spacing:.5px;text-transform:uppercase;font-family:'Nunito',sans-serif;
+}
+
+/* ── OVERLAY ── */
+#overlay{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(3,10,20,.88);
+  backdrop-filter:blur(8px);
+  z-index:30;padding:16px;
+}
+#menu-step{display:flex;flex-direction:column;align-items:center;gap:0;}
+.ov-emoji{font-size:30px;margin-bottom:2px;}
+#overlay-title{
+  font-family:'Pacifico',cursive;font-size:clamp(28px,8vw,44px);
+  color:var(--sun);
+  text-shadow:2px 3px 0 var(--wood2),0 0 22px rgba(251,191,36,.5);
+  margin-bottom:3px;
+}
+#overlay-sub{
+  color:var(--sand2);font-size:11px;text-align:center;
+  line-height:1.6;margin-bottom:12px;opacity:.75;
+}
+.uke-hint{display:flex;gap:18px;margin-bottom:12px;}
+.uke-h-str{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:800;letter-spacing:.5px;}
+.uke-h-str .hdot{width:16px;height:16px;border-radius:50%;}
+.uke-h-str span{opacity:.6;}
+
+.diff-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:100%;max-width:340px;margin-bottom:12px;}
+.diff-card{
+  padding:9px 5px;border:1.5px solid;border-radius:12px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  transition:all .15s;background:transparent;
+}
+.diff-card:hover{transform:translateY(-2px);}
+.diff-card .di{font-size:16px;line-height:1;}
+.diff-card .dn{font-family:'Pacifico',cursive;font-size:12px;}
+.diff-card .dd{font-size:9px;opacity:.45;text-transform:uppercase;letter-spacing:.5px;}
+.diff-card[data-d=easy]  {color:#4ade80;border-color:#166534;}
+.diff-card[data-d=medium]{color:#67e8f9;border-color:#0e7490;}
+.diff-card[data-d=hard]  {color:#fbbf24;border-color:#92400e;}
+.diff-card[data-d=expert]{color:#fb7eb5;border-color:#9d174d;}
+.diff-card[data-d=god]   {color:#fff;border-color:#f97316;background:linear-gradient(135deg,#431407,#7c2d12);}
+.diff-card[data-d=zen]   {color:#a5f3fc;border-color:#164e63;}
+.diff-card[data-d=easy].sel  {background:#14532d;}
+.diff-card[data-d=medium].sel{background:#0c4a6e;}
+.diff-card[data-d=hard].sel  {background:#451a03;}
+.diff-card[data-d=expert].sel{background:#500724;}
+.diff-card[data-d=god].sel   {border-color:#fbbf24;}
+.diff-card[data-d=zen].sel   {background:#083344;}
+
+.ctrl-row{display:flex;gap:8px;margin-bottom:10px;}
+.ctl-btn{
+  background:rgba(0,0,0,.35);border:1px solid rgba(245,230,200,.2);
+  color:var(--sand2);padding:5px 14px;border-radius:20px;cursor:pointer;
+  font-family:'Nunito',sans-serif;font-size:11px;font-weight:700;transition:all .15s;
+}
+.ctl-btn:hover{border-color:var(--sun);color:var(--sun);}
+
+#start-btn{
+  background:linear-gradient(135deg,#f97316,#e11d7a);
+  color:#fff;border:none;padding:11px 34px;border-radius:50px;
+  font-family:'Pacifico',cursive;font-size:19px;
+  cursor:pointer;transition:all .15s;
+  box-shadow:0 4px 22px rgba(225,29,122,.45);
+}
+#start-btn:hover{transform:translateY(-2px);box-shadow:0 6px 30px rgba(225,29,122,.6);}
+
+/* PAUSA */
+#pause-step{display:none;flex-direction:column;align-items:center;gap:11px;}
+.ps-title{font-family:'Pacifico',cursive;font-size:36px;color:var(--sun);text-shadow:2px 3px 0 var(--wood2);}
+.ps-sub{color:var(--sand2);font-size:11px;opacity:.55;margin-top:-6px;}
+.ps-score{font-family:'Pacifico',cursive;font-size:20px;color:#fff;}
+.ps-score span{color:var(--sun);}
+.ps-btn-row{display:flex;gap:10px;margin-top:4px;}
+#ps-resume{
+  background:linear-gradient(135deg,#16a34a,#0ea5c8);
+  color:#fff;border:none;padding:10px 24px;border-radius:50px;
+  font-family:'Pacifico',cursive;font-size:16px;cursor:pointer;transition:all .15s;
+  box-shadow:0 4px 16px rgba(14,165,200,.3);
+}
+#ps-resume:hover{transform:translateY(-2px);}
+#ps-quit{
+  background:transparent;color:var(--sand2);
+  border:1.5px solid rgba(245,230,200,.22);padding:10px 16px;border-radius:50px;
+  font-family:'Pacifico',cursive;font-size:16px;cursor:pointer;transition:all .15s;
+}
+#ps-quit:hover{border-color:#f87171;color:#f87171;}
+.ps-hint{font-size:10px;color:rgba(245,230,200,.25);}
+
+/* NOMBRE */
+#name-step{display:none;flex-direction:column;align-items:center;gap:10px;}
+#name-step h3{font-family:'Pacifico',cursive;font-size:20px;color:var(--sun);}
+#result-box{text-align:center;margin-bottom:4px;display:none;}
+.r-grade{font-family:'Pacifico',cursive;font-size:62px;line-height:1;}
+.r-score{font-family:'Pacifico',cursive;font-size:30px;color:var(--sun);}
+.r-details{font-size:11px;color:var(--sand2);margin-top:3px;opacity:.65;}
+#name-input{
+  background:rgba(3,10,20,.85);border:1.5px solid rgba(251,191,36,.3);
+  color:#fff;padding:9px 16px;border-radius:10px;
+  font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;
+  width:210px;text-align:center;outline:none;transition:border-color .15s;
+}
+#name-input:focus{border-color:var(--sun);}
+#name-submit{
+  background:linear-gradient(135deg,#f97316,#e11d7a);
+  color:#fff;border:none;padding:9px 26px;border-radius:50px;
+  font-family:'Pacifico',cursive;font-size:15px;cursor:pointer;transition:all .15s;
+}
+#name-submit:hover{transform:translateY(-2px);}
+#name-skip{background:transparent;border:none;color:rgba(245,230,200,.28);font-size:11px;cursor:pointer;text-decoration:underline;font-family:'Nunito',sans-serif;}
+
+@media(max-width:440px){
+  .diff-grid{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="site-header">
+    <h1>🌺 Ukulele Hero</h1>
+    <p>Clase de Música · Ritmo Hawaiano · Aloha!</p>
+  </div>
+
+  <div id="top-bar">
+    <div id="song-info">
+      <div id="viz">
+        <div class="vbar" id="vb0" style="height:4px"></div>
+        <div class="vbar" id="vb1" style="height:4px"></div>
+        <div class="vbar" id="vb2" style="height:4px"></div>
+        <div class="vbar" id="vb3" style="height:4px"></div>
+      </div>
+      <span id="song-label">🌺 Aloha Strummer — Ukulele Hero</span>
+    </div>
+    <div id="stats-row">
+      <div class="stat"><span class="stat-lbl">Score</span><span class="stat-val" id="v-score">0</span></div>
+      <div class="stat"><span class="stat-lbl">Racha</span><span class="stat-val" id="v-streak">0</span></div>
+      <div class="stat"><span class="stat-lbl">Mult</span><span class="stat-val" id="v-mult">x1</span></div>
+    </div>
+    <button id="pause-btn">⏸ PAUSA</button>
+  </div>
+
+  <div id="prog-bar"><div id="prog-fill"></div></div>
+
+  <!-- GAME AREA: ukelele + canvas + teclas -->
+  <div id="game-area">
+
+    <!--
+      ══════════════════════════════════════════════════════════
+      UKELELE SOPRANO — Rediseño desde cero
+      Inspirado en la imagen de referencia (realista, premium)
+
+      ViewBox: 560 × 820   Centro X: 280
+
+      PROPORCIONES (basadas en la imagen):
+        Mástil:         Y   0 → 265   ancho 72px  (244–316)
+        Cuerpo total:   Y 265 → 720
+        Caja superior:  Y 265 → 430   ancho ~190px (185–375)
+        Cintura:        Y 430 → 470   ancho ~155px (202–358)
+        Caja inferior:  Y 470 → 720   ancho ~260px (150–410)
+        Boca:           cx=280 cy=385 r=78
+        Puente:         Y=686–710
+
+      CUERDAS — bien separadas como en la imagen (ref: ~65px gap):
+        G=234  C=262  E=298  A=326
+        (separación: 28px entre G-C, 36px entre C-E, 28px entre E-A)
+        Centradas en el mástil (244–316)
+      ══════════════════════════════════════════════════════════
+    -->
+    <svg id="uke-stage"
+         viewBox="0 0 560 820"
+         preserveAspectRatio="xMidYMid meet"
+         xmlns="http://www.w3.org/2000/svg">
+      <defs>
+
+        <!-- MADERA CAOBA: cálida, inspirada en la foto -->
+        <radialGradient id="wG" cx="28%" cy="22%" r="75%" gradientUnits="objectBoundingBox">
+          <stop offset="0%"   stop-color="#e8a050"/>
+          <stop offset="20%"  stop-color="#c97830"/>
+          <stop offset="50%"  stop-color="#a05818"/>
+          <stop offset="78%"  stop-color="#7a3c08"/>
+          <stop offset="100%" stop-color="#4a2004"/>
+        </radialGradient>
+
+        <!-- Segundo gradiente para zona inferior más oscura/cálida -->
+        <radialGradient id="wG2" cx="72%" cy="78%" r="55%">
+          <stop offset="0%"   stop-color="#8a4010"/>
+          <stop offset="100%" stop-color="#5a2406"/>
+        </radialGradient>
+
+        <!-- Gradiente combinado cuerpo (principal) -->
+        <linearGradient id="bodyLG" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%"   stop-color="#d48030"/>
+          <stop offset="40%"  stop-color="#b86020"/>
+          <stop offset="70%"  stop-color="#9a4c14"/>
+          <stop offset="100%" stop-color="#7a3408"/>
+        </linearGradient>
+
+        <!-- DIAPASÓN palisandro oscuro -->
+        <linearGradient id="fbG" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%"   stop-color="#180a04"/>
+          <stop offset="30%"  stop-color="#100602"/>
+          <stop offset="50%"  stop-color="#0c0402"/>
+          <stop offset="70%"  stop-color="#100602"/>
+          <stop offset="100%" stop-color="#180a04"/>
+        </linearGradient>
+
+        <!-- CLAVIJERO oscuro -->
+        <linearGradient id="hG2" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%"   stop-color="#1c0e06"/>
+          <stop offset="100%" stop-color="#0a0402"/>
+        </linearGradient>
+
+        <!-- BOCA negra con leve reflejo -->
+        <radialGradient id="holeG" cx="35%" cy="30%" r="68%">
+          <stop offset="0%"   stop-color="#080200"/>
+          <stop offset="100%" stop-color="#000"/>
+        </radialGradient>
+
+        <!-- BRILLO satinado: diagonal izquierda prominente como en foto -->
+        <linearGradient id="shineG" x1="0%" y1="0%" x2="55%" y2="100%">
+          <stop offset="0%"   stop-color="rgba(255,235,185,.38)"/>
+          <stop offset="25%"  stop-color="rgba(255,215,150,.18)"/>
+          <stop offset="55%"  stop-color="rgba(255,190,110,.06)"/>
+          <stop offset="100%" stop-color="rgba(255,170,80,0)"/>
+        </linearGradient>
+
+        <!-- SOMBRA lateral derecha (volumen) -->
+        <linearGradient id="shadowR" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="60%"  stop-color="rgba(0,0,0,0)"/>
+          <stop offset="100%" stop-color="rgba(0,0,0,.28)"/>
+        </linearGradient>
+
+        <!-- SOMBRA lateral izquierda -->
+        <linearGradient id="shadowL" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%"   stop-color="rgba(0,0,0,.18)"/>
+          <stop offset="40%"  stop-color="rgba(0,0,0,0)"/>
+        </linearGradient>
+
+        <!-- VETA de madera: patrón vertical sutil -->
+        <pattern id="grainP" x="0" y="0" width="22" height="820" patternUnits="userSpaceOnUse">
+          <line x1="3"  y1="0" x2="2"  y2="820" stroke="rgba(255,210,120,.07)" stroke-width="2"/>
+          <line x1="9"  y1="0" x2="10" y2="820" stroke="rgba(255,195,90,.05)"  stroke-width="1.5"/>
+          <line x1="16" y1="0" x2="15" y2="820" stroke="rgba(210,150,60,.04)"  stroke-width="1"/>
+          <line x1="20" y1="0" x2="21" y2="820" stroke="rgba(255,210,120,.03)" stroke-width="1"/>
+        </pattern>
+
+        <!-- Sombra drop suave -->
+        <filter id="dropS" x="-8%" y="-3%" width="116%" height="110%">
+          <feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#000" flood-opacity=".5"/>
+        </filter>
+
+        <!-- Glow para cuerdas -->
+        <filter id="strGlow">
+          <feGaussianBlur stdDeviation="2.5" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+
+        <!-- ClipPath del cuerpo -->
+        <clipPath id="bClip">
+          <path d="
+            M280,265
+            C314,265 352,276 372,298 C392,320 396,348 390,372
+            C385,393 372,406 364,420 C356,432 350,442 350,455
+            C350,468 358,480 368,498 C384,524 402,558 406,594
+            C410,628 402,664 382,690 C362,714 326,728 280,728
+            C234,728 198,714 178,690 C158,664 150,628 154,594
+            C158,558 176,524 192,498 C202,480 210,468 210,455
+            C210,442 204,432 196,420 C188,406 175,393 170,372
+            C164,348 168,320 188,298 C208,276 246,265 280,265 Z"/>
+        </clipPath>
+
+        <!-- ClipPath del mástil -->
+        <clipPath id="nClip">
+          <rect x="244" y="0" width="72" height="268"/>
+        </clipPath>
+
+      </defs>
+
+      <!-- ══════════════════════════════════════════════════
+           SOMBRA PROYECTADA
+      ══════════════════════════════════════════════════ -->
+      <ellipse cx="282" cy="800" rx="108" ry="14"
+               fill="rgba(0,0,0,.22)" filter="url(#dropS)"/>
+
+      <!-- ══════════════════════════════════════════════════
+           M Á S T I L   Y   D I A P A S Ó N
+           Ancho real: 72px (244–316)
+           El diapasón oscuro cubre casi todo el ancho
+           Los lados del cuello son caoba visible
+      ══════════════════════════════════════════════════ -->
+
+      <!-- Cuello: madera caoba lateral (más ancho que el diapasón) -->
+      <rect x="244" y="10" width="72" height="258" rx="6" fill="#6a3010"/>
+      <!-- Sombras laterales del cuello para volumen 3D -->
+      <rect x="244" y="10" width="14" height="258" rx="4" fill="rgba(0,0,0,.30)"/>
+      <rect x="302" y="10" width="14" height="258" rx="4" fill="rgba(0,0,0,.20)"/>
+
+      <!-- Diapasón palisandro (casi negro) -->
+      <rect x="248" y="12" width="64" height="255" rx="5" fill="url(#fbG)"/>
+
+      <!-- Veta muy sutil en diapasón -->
+      <rect x="248" y="12" width="64" height="255" rx="5"
+            fill="url(#grainP)" opacity=".12"/>
+
+      <!-- Cejuela (nut) — marfil entre clavijero y primer traste -->
+      <rect x="244" y="258" width="72" height="8" rx="3"
+            fill="#d0c8a8" opacity=".92"/>
+
+      <!-- TRASTES blancos/plateados — 12 trastes visibles -->
+      <line x1="248" y1="242" x2="312" y2="242" stroke="#b0a890" stroke-width="2.5" opacity=".80"/>
+      <line x1="248" y1="226" x2="312" y2="226" stroke="#b0a890" stroke-width="2.5" opacity=".78"/>
+      <line x1="248" y1="211" x2="312" y2="211" stroke="#b0a890" stroke-width="2.2" opacity=".75"/>
+      <line x1="248" y1="197" x2="312" y2="197" stroke="#b0a890" stroke-width="2.2" opacity=".72"/>
+      <line x1="248" y1="183" x2="312" y2="183" stroke="#b0a890" stroke-width="2"   opacity=".70"/>
+      <line x1="248" y1="170" x2="312" y2="170" stroke="#b0a890" stroke-width="2"   opacity=".67"/>
+      <line x1="248" y1="157" x2="312" y2="157" stroke="#b0a890" stroke-width="1.8" opacity=".64"/>
+      <line x1="248" y1="145" x2="312" y2="145" stroke="#b0a890" stroke-width="1.8" opacity=".62"/>
+      <line x1="248" y1="134" x2="312" y2="134" stroke="#b0a890" stroke-width="1.6" opacity=".58"/>
+      <line x1="248" y1="123" x2="312" y2="123" stroke="#b0a890" stroke-width="1.6" opacity=".55"/>
+      <line x1="248" y1="113" x2="312" y2="113" stroke="#b0a890" stroke-width="1.5" opacity=".52"/>
+      <line x1="248" y1="103" x2="312" y2="103" stroke="#b0a890" stroke-width="1.4" opacity=".48"/>
+      <line x1="248" y1="94"  x2="312" y2="94"  stroke="#b0a890" stroke-width="1.4" opacity=".44"/>
+
+      <!-- Inlays (puntos blancos posición 5 y 7) -->
+      <circle cx="280" cy="176" r="5" fill="rgba(240,230,200,.58)"/>
+      <circle cx="280" cy="141" r="5" fill="rgba(240,230,200,.52)"/>
+      <!-- Doble punto posición 12 -->
+      <circle cx="271" cy="220" r="3.5" fill="rgba(240,230,200,.45)"/>
+      <circle cx="289" cy="220" r="3.5" fill="rgba(240,230,200,.45)"/>
+
+      <!-- ══════════════════════════════════════════════════
+           C L A V I J E R O
+           Oscuro, forma rectangular simple
+           Y: -2 → 14,  ancho 80px (240–320)
+      ══════════════════════════════════════════════════ -->
+
+      <!-- Cuerpo clavijero -->
+      <rect x="238" y="0"  width="84" height="16" rx="7" fill="url(#hG2)"/>
+      <rect x="241" y="2"  width="78" height="12" rx="6" fill="#160a04" opacity=".55"/>
+      <!-- Línea separación con mástil -->
+      <rect x="242" y="14" width="76" height="3"  rx="1" fill="#0a0402"/>
+
+      <!-- Clavijas: 2 izquierda (G,C) + 2 derecha (E,A)
+           Forma realista: botón + eje -->
+      <!-- G — izquierda arriba -->
+      <rect x="222" y="2"  width="22" height="7"  rx="3" fill="#120804"/>
+      <ellipse cx="226" cy="5.5" rx="10" ry="6"
+               fill="#241408" stroke="#3a1e0a" stroke-width="1.2"/>
+      <ellipse cx="225" cy="4.5" rx="3.5" ry="2"
+               fill="rgba(255,210,140,.25)"/>
+
+      <!-- C — izquierda abajo -->
+      <rect x="222" y="12" width="22" height="7"  rx="3" fill="#120804"/>
+      <ellipse cx="226" cy="15.5" rx="10" ry="6"
+               fill="#241408" stroke="#3a1e0a" stroke-width="1.2"/>
+      <ellipse cx="225" cy="14.5" rx="3.5" ry="2"
+               fill="rgba(255,210,140,.25)"/>
+
+      <!-- E — derecha arriba -->
+      <rect x="316" y="2"  width="22" height="7"  rx="3" fill="#120804"/>
+      <ellipse cx="334" cy="5.5" rx="10" ry="6"
+               fill="#241408" stroke="#3a1e0a" stroke-width="1.2"/>
+      <ellipse cx="333" cy="4.5" rx="3.5" ry="2"
+               fill="rgba(255,210,140,.25)"/>
+
+      <!-- A — derecha abajo -->
+      <rect x="316" y="12" width="22" height="7"  rx="3" fill="#120804"/>
+      <ellipse cx="334" cy="15.5" rx="10" ry="6"
+               fill="#241408" stroke="#3a1e0a" stroke-width="1.2"/>
+      <ellipse cx="333" cy="14.5" rx="3.5" ry="2"
+               fill="rgba(255,210,140,.25)"/>
+
+      <!-- ══════════════════════════════════════════════════
+           C U E R P O   D E L   U K E L E L E
+           Path soprano real — desde cero
+
+           Análisis de la imagen de referencia:
+           • La caja superior es ~73% del ancho de la inferior
+           • La cintura es ~60% del ancho de la inferior
+           • Las curvas son suaves, no pronunciadas
+           • El cuerpo inferior es claramente más grande
+
+           Medidas en este viewBox (560px ancho, centro 280):
+           • Caja sup:  190px (185–375), radio hombros ~70px
+           • Cintura:   156px (202–358), en Y=450
+           • Caja inf:  260px (150–410), radio base ~100px
+      ══════════════════════════════════════════════════ -->
+
+      <!-- Sombra oscura desplazada -->
+      <path d="
+        M280,265
+        C314,265 352,276 372,298
+        C392,320 396,348 390,372
+        C385,393 372,406 364,420
+        C356,432 350,442 350,455
+        C350,468 358,480 368,498
+        C384,524 402,558 406,594
+        C410,628 402,664 382,690
+        C362,714 326,728 280,728
+        C234,728 198,714 178,690
+        C158,664 150,628 154,594
+        C158,558 176,524 192,498
+        C202,480 210,468 210,455
+        C210,442 204,432 196,420
+        C188,406 175,393 170,372
+        C164,348 168,320 188,298
+        C208,276 246,265 280,265 Z"
+        fill="#1a0806" transform="translate(2,5)" opacity=".65"/>
+
+      <!-- CUERPO PRINCIPAL — caoba -->
+      <path id="ukBody" d="
+        M280,265
+        C314,265 352,276 372,298
+        C392,320 396,348 390,372
+        C385,393 372,406 364,420
+        C356,432 350,442 350,455
+        C350,468 358,480 368,498
+        C384,524 402,558 406,594
+        C410,628 402,664 382,690
+        C362,714 326,728 280,728
+        C234,728 198,714 178,690
+        C158,664 150,628 154,594
+        C158,558 176,524 192,498
+        C202,480 210,468 210,455
+        C210,442 204,432 196,420
+        C188,406 175,393 170,372
+        C164,348 168,320 188,298
+        C208,276 246,265 280,265 Z"
+        fill="url(#wG)"/>
+
+      <!-- Gradiente lineal sobre el cuerpo para calidez foto-realista -->
+      <path d="
+        M280,265
+        C314,265 352,276 372,298
+        C392,320 396,348 390,372
+        C385,393 372,406 364,420
+        C356,432 350,442 350,455
+        C350,468 358,480 368,498
+        C384,524 402,558 406,594
+        C410,628 402,664 382,690
+        C362,714 326,728 280,728
+        C234,728 198,714 178,690
+        C158,664 150,628 154,594
+        C158,558 176,524 192,498
+        C202,480 210,468 210,455
+        C210,442 204,432 196,420
+        C188,406 175,393 170,372
+        C164,348 168,320 188,298
+        C208,276 246,265 280,265 Z"
+        fill="url(#bodyLG)" opacity=".42"/>
+
+      <!-- Veta de madera sobre el cuerpo -->
+      <rect x="145" y="265" width="270" height="468"
+            fill="url(#grainP)" clip-path="url(#bClip)" opacity=".9"/>
+
+      <!-- Brillo satinado diagonal (efecto barniz) -->
+      <path d="
+        M280,265
+        C314,265 352,276 372,298
+        C392,320 396,348 390,372
+        C385,393 372,406 364,420
+        C356,432 350,442 350,455
+        C350,468 358,480 368,498
+        C384,524 402,558 406,594
+        C410,628 402,664 382,690
+        C362,714 326,728 280,728
+        C234,728 198,714 178,690
+        C158,664 150,628 154,594
+        C158,558 176,524 192,498
+        C202,480 210,468 210,455
+        C210,442 204,432 196,420
+        C188,406 175,393 170,372
+        C164,348 168,320 188,298
+        C208,276 246,265 280,265 Z"
+        fill="url(#shineG)"/>
+
+      <!-- Sombra volumen lateral derecho -->
+      <path d="
+        M280,265
+        C314,265 352,276 372,298
+        C392,320 396,348 390,372
+        C385,393 372,406 364,420
+        C356,432 350,442 350,455
+        C350,468 358,480 368,498
+        C384,524 402,558 406,594
+        C410,628 402,664 382,690
+        C362,714 326,728 280,728
+        C234,728 198,714 178,690
+        C158,664 150,628 154,594
+        C158,558 176,524 192,498
+        C202,480 210,468 210,455
+        C210,442 204,432 196,420
+        C188,406 175,393 170,372
+        C164,348 168,320 188,298
+        C208,276 246,265 280,265 Z"
+        fill="url(#shadowR)"/>
+
+      <!-- Sombra volumen lateral izquierdo -->
+      <path d="
+        M280,265
+        C314,265 352,276 372,298
+        C392,320 396,348 390,372
+        C385,393 372,406 364,420
+        C356,432 350,442 350,455
+        C350,468 358,480 368,498
+        C384,524 402,558 406,594
+        C410,628 402,664 382,690
+        C362,714 326,728 280,728
+        C234,728 198,714 178,690
+        C158,664 150,628 154,594
+        C158,558 176,524 192,498
+        C202,480 210,468 210,455
+        C210,442 204,432 196,420
+        C188,406 175,393 170,372
+        C164,348 168,320 188,298
+        C208,276 246,265 280,265 Z"
+        fill="url(#shadowL)"/>
+
+      <!-- Borde perimetral oscuro (binding del cuerpo) -->
+      <path d="
+        M280,265
+        C314,265 352,276 372,298
+        C392,320 396,348 390,372
+        C385,393 372,406 364,420
+        C356,432 350,442 350,455
+        C350,468 358,480 368,498
+        C384,524 402,558 406,594
+        C410,628 402,664 382,690
+        C362,714 326,728 280,728
+        C234,728 198,714 178,690
+        C158,664 150,628 154,594
+        C158,558 176,524 192,498
+        C202,480 210,468 210,455
+        C210,442 204,432 196,420
+        C188,406 175,393 170,372
+        C164,348 168,320 188,298
+        C208,276 246,265 280,265 Z"
+        fill="none" stroke="rgba(15,5,0,.7)" stroke-width="5"/>
+
+      <!-- Filete binding fino claro -->
+      <path d="
+        M280,268
+        C313,268 350,279 369,300
+        C388,322 392,349 386,372
+        C381,393 369,406 361,420
+        C353,432 348,442 348,455
+        C348,469 356,481 366,499
+        C382,525 399,559 403,594
+        C407,627 399,662 380,688
+        C360,712 325,725 280,725
+        C235,725 200,712 180,688
+        C161,662 153,627 157,594
+        C161,559 178,525 194,499
+        C204,481 212,469 212,455
+        C212,442 207,432 199,420
+        C191,406 179,393 174,372
+        C168,349 172,322 191,300
+        C210,279 247,268 280,268 Z"
+        fill="none" stroke="rgba(230,200,140,.22)" stroke-width="1.8"/>
+
+      <!-- ══════════════════════════════════════════════════
+           B O C A   (sound hole)
+           Centrada en caja superior: cx=280, cy=385, r=80
+           (el centro de la caja sup es (265+455)/2 = 360, pero
+            en los ukes reales la boca queda más arriba: ~37% del cuerpo)
+      ══════════════════════════════════════════════════ -->
+
+      <!-- Boca negra principal -->
+      <circle cx="280" cy="385" r="80" fill="url(#holeG)"/>
+
+      <!-- Aro exterior madera oscura -->
+      <circle cx="280" cy="385" r="80"
+              fill="none" stroke="#4a2208" stroke-width="7"  opacity=".95"/>
+
+      <!-- Anillo decorativo interior -->
+      <circle cx="280" cy="385" r="73"
+              fill="none" stroke="#7a3c10" stroke-width="3"  opacity=".70"/>
+      <circle cx="280" cy="385" r="68"
+              fill="none" stroke="rgba(180,130,50,.35)" stroke-width="1.5"/>
+
+      <!-- Toque de luz interior (profundidad) -->
+      <ellipse cx="256" cy="363" rx="30" ry="20"
+               fill="rgba(60,20,4,.12)"/>
+
+      <!-- ══════════════════════════════════════════════════
+           P U E N T E   (bridge)
+           Negro oscuro, bien proporcionado
+           Y: 686–712, centrado en X=280
+           Ancho: 100px (230–330) — abarca las 4 cuerdas
+      ══════════════════════════════════════════════════ -->
+
+      <!-- Sombra del puente -->
+      <rect x="228" y="692" width="104" height="8" rx="3"
+            fill="rgba(0,0,0,.4)"/>
+
+      <!-- Cuerpo puente: madera oscura/negra como la foto -->
+      <rect x="228" y="684" width="104" height="26" rx="5" fill="#0c0604"/>
+      <rect x="232" y="688" width="96"  height="18" rx="4" fill="#160a04"/>
+
+      <!-- Detalles del puente (ranuras decorativas) -->
+      <line x1="236" y1="694" x2="236" y2="706" stroke="#0a0402" stroke-width="2"/>
+      <line x1="324" y1="694" x2="324" y2="706" stroke="#0a0402" stroke-width="2"/>
+
+      <!-- Silla del puente (saddle): marfil/hueso -->
+      <rect x="230" y="685" width="100" height="6" rx="2"
+            fill="#d8d0b0" opacity=".94"/>
+
+      <!-- Pines de cuerdas: 4 botones negros con brillo dorado -->
+      <circle cx="234" cy="700" r="5"  fill="#080402"/>
+      <circle cx="234" cy="700" r="2"  fill="rgba(180,145,70,.65)"/>
+      <circle cx="262" cy="700" r="5"  fill="#080402"/>
+      <circle cx="262" cy="700" r="2"  fill="rgba(180,145,70,.65)"/>
+      <circle cx="298" cy="700" r="5"  fill="#080402"/>
+      <circle cx="298" cy="700" r="2"  fill="rgba(180,145,70,.65)"/>
+      <circle cx="326" cy="700" r="5"  fill="#080402"/>
+      <circle cx="326" cy="700" r="2"  fill="rgba(180,145,70,.65)"/>
+
+      <!-- ══════════════════════════════════════════════════
+           C U E R D A S — CARRILES DEL JUEGO
+           Bien separadas como en la imagen de referencia
+           G=234  C=262  E=298  A=326
+           Gap G-C: 28px | C-E: 36px | E-A: 28px
+           Total span: 92px centrado en 280 (234–326)
+           Desde clavijero (Y=4) hasta puente (Y=684)
+      ══════════════════════════════════════════════════ -->
+
+      <!-- G — rosa/hibisco (más gruesa: exterior izquierda) -->
+      <line x1="234" y1="4" x2="234" y2="684"
+            stroke="rgba(255,255,255,.5)" stroke-width="2.2" filter="url(#strGlow)"/>
+      <line x1="234" y1="4" x2="234" y2="684"
+            stroke="#e11d7a" stroke-width="1.8" opacity=".88"/>
+
+      <!-- C — azul océano -->
+      <line x1="262" y1="4" x2="262" y2="684"
+            stroke="rgba(255,255,255,.45)" stroke-width="1.8" filter="url(#strGlow)"/>
+      <line x1="262" y1="4" x2="262" y2="684"
+            stroke="#0ea5c8" stroke-width="1.4" opacity=".85"/>
+
+      <!-- E — verde hoja -->
+      <line x1="298" y1="4" x2="298" y2="684"
+            stroke="rgba(255,255,255,.45)" stroke-width="1.8" filter="url(#strGlow)"/>
+      <line x1="298" y1="4" x2="298" y2="684"
+            stroke="#16a34a" stroke-width="1.4" opacity=".85"/>
+
+      <!-- A — naranja sol (más gruesa: exterior derecha) -->
+      <line x1="326" y1="4" x2="326" y2="684"
+            stroke="rgba(255,255,255,.5)" stroke-width="2.2" filter="url(#strGlow)"/>
+      <line x1="326" y1="4" x2="326" y2="684"
+            stroke="#f97316" stroke-width="1.8" opacity=".88"/>
+
+      <!-- Etiquetas de nota (sobre el diapasón, zona alta) -->
+      <text x="234" y="58" text-anchor="middle"
+            font-family="Pacifico,cursive" font-size="10" fill="#fb7eb5" opacity=".9">G</text>
+      <text x="262" y="58" text-anchor="middle"
+            font-family="Pacifico,cursive" font-size="10" fill="#67e8f9" opacity=".9">C</text>
+      <text x="298" y="58" text-anchor="middle"
+            font-family="Pacifico,cursive" font-size="10" fill="#4ade80" opacity=".9">E</text>
+      <text x="326" y="58" text-anchor="middle"
+            font-family="Pacifico,cursive" font-size="10" fill="#fcd34d" opacity=".9">A</text>
+
+    </svg>
+
+    <!-- Canvas de notas encima del ukelele -->
+    <canvas id="gh-canvas"></canvas>
+
+    <!-- Feedback -->
+    <div id="feedback"></div>
+    <div id="combo-disp"></div>
+    <div id="diff-badge"></div>
+
+    <!-- Botones de tecla en la parte inferior -->
+    <div id="key-row">
+      <button class="key-btn" id="k0" data-lane="0">
+        <div class="key-dot"></div><span>A</span><span class="key-note">G</span>
+      </button>
+      <button class="key-btn" id="k1" data-lane="1">
+        <div class="key-dot"></div><span>S</span><span class="key-note">C</span>
+      </button>
+      <button class="key-btn" id="k2" data-lane="2">
+        <div class="key-dot"></div><span>D</span><span class="key-note">E</span>
+      </button>
+      <button class="key-btn" id="k3" data-lane="3">
+        <div class="key-dot"></div><span>F</span><span class="key-note">A</span>
+      </button>
+    </div>
+
+    <!-- Overlay sobre todo el game-area -->
+    <div id="overlay">
+
+      <div id="menu-step">
+        <div class="ov-emoji">🌺</div>
+        <div id="overlay-title">Ukulele Hero</div>
+        <p id="overlay-sub">Pulsa <b>A S D F</b> o los botones de color<br>cuando las notas lleguen a las cuerdas · ¡Aloha!</p>
+        <div class="uke-hint">
+          <div class="uke-h-str" style="color:var(--s0)"><div class="hdot" style="background:var(--s0)"></div><span>G · A</span></div>
+          <div class="uke-h-str" style="color:var(--s1)"><div class="hdot" style="background:var(--s1)"></div><span>C · S</span></div>
+          <div class="uke-h-str" style="color:var(--s2)"><div class="hdot" style="background:var(--s2)"></div><span>E · D</span></div>
+          <div class="uke-h-str" style="color:var(--s3)"><div class="hdot" style="background:var(--s3)"></div><span>A · F</span></div>
+        </div>
+        <div class="diff-grid">
+          <div class="diff-card sel" data-d="easy"><span class="di">🌱</span><span class="dn">Fácil</span><span class="dd">Aprendiz</span></div>
+          <div class="diff-card" data-d="medium"><span class="di">🌊</span><span class="dn">Medio</span><span class="dd">Surfero</span></div>
+          <div class="diff-card" data-d="hard"><span class="di">🌺</span><span class="dn">Difícil</span><span class="dd">Músico</span></div>
+          <div class="diff-card" data-d="expert"><span class="di">🦜</span><span class="dn">Experto</span><span class="dd">Virtuoso</span></div>
+          <div class="diff-card" data-d="god"><span class="di">🌋</span><span class="dn">Volcán</span><span class="dd">¡Imposible!</span></div>
+          <div class="diff-card" data-d="zen"><span class="di">🐢</span><span class="dn">Zen</span><span class="dd">Tranquilo</span></div>
+        </div>
+        <div class="ctrl-row">
+          <button class="ctl-btn" id="mute-btn">🔊 Silencio</button>
+        </div>
+        <button id="start-btn">¡Tocar! 🤙</button>
+      </div>
+
+      <div id="pause-step">
+        <div class="ps-title">⏸ Pausa</div>
+        <div class="ps-sub">Esc o botón para continuar</div>
+        <div class="ps-score">Puntos: <span id="ps-score-val">0</span></div>
+        <div class="ps-btn-row">
+          <button id="ps-resume">▶ Continuar</button>
+          <button id="ps-quit">✕ Salir</button>
+        </div>
+        <div class="ps-hint">Al salir perderás la partida actual</div>
+      </div>
+
+      <div id="name-step">
+        <div id="result-box">
+          <div class="r-grade" id="r-grade"></div>
+          <div class="r-score" id="r-score"></div>
+          <div class="r-details" id="r-details"></div>
+        </div>
+        <h3>¿Tu nombre?</h3>
+        <input id="name-input" type="text" maxlength="16" placeholder="Tu nombre aquí..." autocomplete="off">
+        <button id="name-submit">¡Guardar! 🌺</button>
+        <button id="name-skip">Saltar</button>
+      </div>
+
+    </div><!-- /overlay -->
+  </div><!-- /game-area -->
+
+</div><!-- /app -->
+
+<script>
+(function(){
+  /* Cuerdas: G=234  C=262  E=298  A=326  (viewBox 560×820) */
+  const STRING_SVG_X=[234,262,298,326];
+  const SVG_W=560;
+
+  const COLORS=['#e11d7a','#0ea5c8','#16a34a','#f97316'];
+  const GLOW  =['#fb7eb5','#67e8f9','#4ade80','#fcd34d'];
+  const KMAP  ={'a':0,'s':1,'d':2,'f':3};
+  const NOTE_R=16, HIT_R=22, LANES=4;
+
+  const DIFFS={
+    easy:  {speed:200,interval:780,maxPoly:1,window:78,streakMult:15,label:'Fácil 🌱',color:'#4ade80'},
+    medium:{speed:270,interval:560,maxPoly:2,window:64,streakMult:12,label:'Medio 🌊',color:'#67e8f9'},
+    hard:  {speed:340,interval:390,maxPoly:3,window:50,streakMult:10,label:'Difícil 🌺',color:'#fbbf24'},
+    expert:{speed:420,interval:270,maxPoly:4,window:40,streakMult:8, label:'Experto 🦜',color:'#fb7eb5'},
+    god:   {speed:540,interval:160,maxPoly:4,window:28,streakMult:6, label:'Volcán 🌋',color:'#f97316'},
+    zen:   {speed:180,interval:900,maxPoly:1,window:999,streakMult:20,label:'Zen 🐢',color:'#a5f3fc'}
+  };
+
+  const PATTERNS=[
+    [0],[1],[2],[3],[0,2],[1,3],[0,3],[1,2],
+    [0],[1],[2],[3],[2],[1],[0,1],[2,3],
+    [0,2,3],[1],[3],[0],[2],[1],[3],
+    [0,1,2],[1,2,3],[0,2],[1,3],
+    [0],[2],[1],[3],[0,3],[1,2,3],
+    [2],[0],[3],[1],[0,2,3],[1],[0]
+  ];
+
+  let diff='easy',muted=false;
+  let W,H;
+  /* Posiciones X reales de las cuerdas en el canvas */
+  let stringX=[0,0,0,0];
+  let hitY=0;
+  let notes=[],particles=[],keyFlash=[0,0,0,0];
+  let score=0,streak=0,multiplier=1,maxStreak=0,totalNotes=0,hitNotes=0;
+  let running=false,paused=false,animId,lastTime=0;
+  let patTimer=0,patIdx=0,baseInterval=780,diffScaleTimer=0;
+  let songStart=0,SONG_DUR=75000;
+  let ac=null,masterGain=null;
+  let vizTimer=null,drumSched=null;
+  let localScores=JSON.parse(localStorage.getItem('uke-scores2')||'[]');
+
+  const canvas=document.getElementById('gh-canvas');
+  const ctx=canvas.getContext('2d');
+  const gameArea=document.getElementById('game-area');
+  const overlay=document.getElementById('overlay');
+  const menuStep=document.getElementById('menu-step');
+  const nameStep=document.getElementById('name-step');
+  const fbEl=document.getElementById('feedback');
+  const comboEl=document.getElementById('combo-disp');
+  const badge=document.getElementById('diff-badge');
+
+  function resize(){
+    W=gameArea.clientWidth;
+    H=gameArea.clientHeight;
+    canvas.width=W;canvas.height=H;
+    /* Calcular posiciones X de las cuerdas escaladas al ancho real */
+    const scale=W/SVG_W;
+    stringX=STRING_SVG_X.map(x=>x*scale);
+    /* Puente en Y=684 del viewBox 820 */
+    const svgH=820;
+    const svgHitY=684;
+    hitY=Math.round((svgHitY/svgH)*H);
+  }
+  resize();window.addEventListener('resize',resize);
+
+  /* Las posiciones X de las notas siguen las cuerdas exactas */
+  function laneX(l){return stringX[l];}
+
+  /* ── AUDIO ── */
+  function initAudio(){
+    if(ac)return;
+    ac=new(window.AudioContext||window.webkitAudioContext)();
+    masterGain=ac.createGain();
+    masterGain.gain.value=muted?0:.32;
+    masterGain.connect(ac.destination);
+  }
+  function ensureAC(){if(ac&&ac.state==='suspended')ac.resume();}
+
+  function pluck(freq,vol,t){
+    if(!ac)return;t=t||ac.currentTime;
+    const o1=ac.createOscillator(),g1=ac.createGain();
+    o1.type='triangle';o1.frequency.value=freq;
+    o1.connect(g1);g1.connect(masterGain);
+    g1.gain.setValueAtTime(vol,t);g1.gain.exponentialRampToValueAtTime(.0001,t+1.4);
+    o1.start(t);o1.stop(t+1.5);
+    const o2=ac.createOscillator(),g2=ac.createGain();
+    o2.type='sine';o2.frequency.value=freq*2.005;
+    o2.connect(g2);g2.connect(masterGain);
+    g2.gain.setValueAtTime(vol*.3,t);g2.gain.exponentialRampToValueAtTime(.0001,t+.6);
+    o2.start(t);o2.stop(t+.7);
+    const o3=ac.createOscillator(),g3=ac.createGain();
+    o3.type='square';o3.frequency.value=freq*3.98;
+    o3.connect(g3);g3.connect(masterGain);
+    g3.gain.setValueAtTime(vol*.1,t);g3.gain.exponentialRampToValueAtTime(.0001,t+.03);
+    o3.start(t);o3.stop(t+.04);
+  }
+
+  function pluckVibrato(freq,vol,t){
+    if(!ac)return;t=t||ac.currentTime;
+    const o=ac.createOscillator(),g=ac.createGain(),lfo=ac.createOscillator(),lfoG=ac.createGain();
+    lfo.frequency.value=5.5;lfoG.gain.value=3;
+    lfo.connect(lfoG);lfoG.connect(o.frequency);
+    o.type='triangle';o.frequency.value=freq;
+    o.connect(g);g.connect(masterGain);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+2.0);
+    lfo.start(t);lfo.stop(t+2.1);o.start(t);o.stop(t+2.1);
+  }
+
+  function bodyHit(vol,t){
+    if(!ac)return;t=t||ac.currentTime;
+    const buf=ac.createBuffer(1,Math.floor(ac.sampleRate*.055),ac.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.5);
+    const src=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();
+    src.buffer=buf;f.type='bandpass';f.frequency.value=700;f.Q.value=1.2;
+    src.connect(f);f.connect(g);g.connect(masterGain);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.09);
+    src.start(t);src.stop(t+.1);
+  }
+
+  function shaker(vol,t){
+    if(!ac)return;t=t||ac.currentTime;
+    const buf=ac.createBuffer(1,Math.floor(ac.sampleRate*.025),ac.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,1.8);
+    const src=ac.createBufferSource(),g=ac.createGain(),hp=ac.createBiquadFilter();
+    src.buffer=buf;hp.type='highpass';hp.frequency.value=5500;
+    src.connect(hp);hp.connect(g);g.connect(masterGain);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.03);
+    src.start(t);src.stop(t+.035);
+  }
+
+  function bass(freq,vol,dur,t){
+    if(!ac)return;t=t||ac.currentTime;
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.type='sine';o.frequency.value=freq;
+    o.connect(g);g.connect(masterGain);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.06);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur-.1);
+    o.start(t);o.stop(t+dur+.05);
+  }
+
+  function playHit(lane){
+    if(!ac)return;ensureAC();
+    const freqs=[392,261,330,440];
+    pluck(freqs[lane],.28);
+  }
+  function playMiss(){if(!ac)return;ensureAC();bass(110,.09,.15);}
+  function playPerfect(){
+    if(!ac)return;ensureAC();const t=ac.currentTime;
+    pluck(261,.18,t);pluck(330,.15,t+.05);pluck(392,.13,t+.1);pluck(523,.11,t+.15);
+  }
+
+  const SONG_CFGS={
+    easy:  {bpm:70, bodyBeats:[0,8],        shakerBeats:[0,4,8,12],  melVol:.20,bassVol:.18,vibrato:true},
+    medium:{bpm:88, bodyBeats:[0,4,8,12],   shakerBeats:[0,2,4,6,8,10,12,14], melVol:.21,bassVol:.19,vibrato:false},
+    hard:  {bpm:108,bodyBeats:[0,2,8,10],   shakerBeats:'all',       melVol:.22,bassVol:.20,vibrato:false},
+    expert:{bpm:128,bodyBeats:[0,1,4,8,9,12],shakerBeats:'all',      melVol:.23,bassVol:.21,vibrato:false},
+    god:   {bpm:158,bodyBeats:'all',         shakerBeats:'all',       melVol:.24,bassVol:.21,vibrato:false},
+    zen:   {bpm:54, bodyBeats:[0],           shakerBeats:[0],         melVol:.15,bassVol:.15,vibrato:true}
+  };
+
+  const MEL={
+    easy:  [261,294,330,392,440,523,587],
+    medium:[261,294,330,392,440,523,587,659,698],
+    hard:  [246,261,294,330,370,392,440,494,523,587,659],
+    expert:[220,246,261,294,330,370,392,440,494,523,587,659,698],
+    god:   [196,220,246,261,294,330,349,392,440,494,523,587,659,698,784],
+    zen:   [261,330,392,523,659,784]
+  };
+  const BAS={
+    easy:[65,73,82,98],medium:[65,73,82,98,110],hard:[55,65,73,82,98,110],
+    expert:[49,55,65,73,82,98,110,123],god:[41,49,55,65,73,82,98,110,123,130],zen:[65,82,98,110]
+  };
+
+  function startMusic(){
+    if(!ac)return;ensureAC();
+    if(drumSched)clearTimeout(drumSched);
+    masterGain.gain.setTargetAtTime(muted?0:.32,ac.currentTime,.1);
+    const sc=SONG_CFGS[diff],mel=MEL[diff],bas=BAS[diff];
+    const beat=60/sc.bpm/2;
+    let tick=0,t=ac.currentTime+.06;
+    function sched(){
+      if(!running||paused)return;
+      const now=ac.currentTime;if(t<now-.04)t=now+.01;
+      const bar=tick%16;
+      const all=Array.from({length:16},(_,i)=>i);
+      const bB=sc.bodyBeats==='all'?all:sc.bodyBeats;
+      const sB=sc.shakerBeats==='all'?all:sc.shakerBeats;
+      if(bB.includes(bar))bodyHit(.24,t);
+      if(sB.includes(bar))shaker(.09,t);
+      if(bar%4===0){
+        const f=mel[Math.floor(tick/2)%mel.length];
+        if(sc.vibrato)pluckVibrato(f,sc.melVol,t);else pluck(f,sc.melVol,t);
+        if(['hard','expert','god'].includes(diff))pluck(mel[(Math.floor(tick/2)+2)%mel.length],sc.melVol*.5,t+beat*.35);
+        if(['expert','god'].includes(diff))pluck(mel[(Math.floor(tick/2)+4)%mel.length],sc.melVol*.38,t+beat*.65);
+      }
+      if(diff==='zen'&&bar%8===0){
+        [0,1,2,3].forEach(i=>pluckVibrato(mel[i%mel.length],sc.melVol*.55,t+beat*i*.6));
+      }
+      if(diff==='god'&&bar%2===1)pluck(mel[(Math.floor(tick/2)+6)%mel.length],sc.melVol*.35,t+beat*.5);
+      if(bar%8===0){
+        const bf=bas[Math.floor(tick/8)%bas.length];
+        bass(bf,sc.bassVol,beat*7.2,t);
+        if(['expert','god'].includes(diff))bass(bf*.5,sc.bassVol*.4,beat*3.5,t);
+      }
+      if(diff==='god'&&bar%4===0&&bar>0)bass(bas[(Math.floor(tick/4)+2)%bas.length],sc.bassVol*.5,beat*3,t);
+      tick++;t+=beat;
+      const delay=Math.max(0,(t-ac.currentTime)*1000-25);
+      drumSched=setTimeout(sched,delay);
+    }
+    sched();
+  }
+
+  function stopMusic(){
+    if(drumSched){clearTimeout(drumSched);drumSched=null;}
+    if(masterGain&&ac)masterGain.gain.setTargetAtTime(0,ac.currentTime,.08);
+  }
+  function fadeInMusic(){
+    if(masterGain&&ac)masterGain.gain.setTargetAtTime(muted?0:.32,ac.currentTime,.15);
+  }
+
+  /* ── LÓGICA ── */
+  function spawnBeat(){
+    const cfg=DIFFS[diff];
+    let pat=PATTERNS[patIdx%PATTERNS.length];patIdx++;
+    if(cfg.maxPoly<pat.length)pat=pat.slice(0,cfg.maxPoly);
+    pat.forEach(l=>{notes.push({lane:l,y:-NOTE_R,hit:false,missed:false});totalNotes++;});
+  }
+
+  function hitLane(lane){
+    if(!running||paused)return;
+    keyFlash[lane]=1;
+    const btn=document.getElementById('k'+lane);
+    btn.classList.add('act');setTimeout(()=>btn.classList.remove('act'),110);
+    let best=null,bd=Infinity;
+    for(const n of notes){
+      if(n.lane===lane&&!n.hit&&!n.missed){
+        const d=Math.abs(n.y-hitY);if(d<bd){bd=d;best=n;}
+      }
+    }
+    const cfg=DIFFS[diff];
+    if(best&&bd<=cfg.window+NOTE_R){
+      best.hit=true;hitNotes++;streak++;
+      if(streak>maxStreak)maxStreak=streak;
+      multiplier=Math.min(8,1+Math.floor(streak/cfg.streakMult));
+      score+=100*multiplier;burst(best.lane,GLOW[best.lane]);playHit(best.lane);
+      if(bd<12){showFb('🌺 Perfect!',GLOW[best.lane]);playPerfect();}
+      else if(bd<30){showFb('🌊 Great!','#67e8f9');}
+      else{showFb('🌱 Good!','#4ade80');}
+    } else {
+      if(diff!=='zen'){streak=0;multiplier=1;}
+      playMiss();showFb('🌧 Miss','#f87171');
+    }
+    updStats();
+  }
+
+  function updStats(){
+    document.getElementById('v-score').textContent=score.toLocaleString();
+    document.getElementById('v-streak').textContent=streak;
+    document.getElementById('v-mult').textContent='x'+multiplier;
+    if(streak>=10){comboEl.style.opacity='1';comboEl.textContent='🌺 '+streak+' combo!';}
+    else comboEl.style.opacity='0';
+  }
+
+  function showFb(txt,col){
+    fbEl.style.transition='none';fbEl.style.opacity='1';
+    fbEl.style.color=col;fbEl.textContent=txt;fbEl.style.top='32%';
+    setTimeout(()=>{fbEl.style.transition='opacity .4s,top .4s';fbEl.style.opacity='0';fbEl.style.top='22%';},300);
+  }
+
+  function burst(lane,col){
+    const x=laneX(lane);
+    for(let i=0;i<10;i++){
+      const a=Math.random()*Math.PI*2,sp=60+Math.random()*100;
+      particles.push({x,y:hitY,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-70,life:1,col,r:2+Math.random()*3.5,flower:false});
+    }
+    for(let i=0;i<5;i++){
+      const a=Math.random()*Math.PI*2,sp=35+Math.random()*60;
+      particles.push({x,y:hitY,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-45,life:1.1,col:'#fbbf24',r:4.5,flower:true});
+    }
+  }
+
+  /* ── RENDER ── */
+  /* El canvas es transparente — el ukelele SVG se ve a través */
+  function drawBg(){
+    /* Limpiar completamente (transparente para ver el SVG) */
+    ctx.clearRect(0,0,W,H);
+
+    /* Semitransparente oscuro sobre el SVG para mejorar contraste de notas */
+    ctx.fillStyle='rgba(3,10,16,.25)';
+    ctx.fillRect(0,0,W,H);
+
+    /* Cuerdas iluminadas en el canvas — brillan sobre las SVG */
+    for(let i=0;i<LANES;i++){
+      const x=laneX(i),col=COLORS[i],glw=GLOW[i],f=keyFlash[i];
+      /* Resplandor de la cuerda */
+      ctx.save();
+      ctx.shadowBlur=f>0.5?20:8;
+      ctx.shadowColor=glw;
+      ctx.strokeStyle=f>0.5?glw:col+'aa';
+      ctx.lineWidth=f>0.5?3:1.5;
+      ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,hitY-HIT_R);ctx.stroke();
+      ctx.restore();
+    }
+
+    /* Línea de golpe (en el puente) */
+    ctx.save();
+    ctx.strokeStyle='rgba(251,191,36,.35)';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);
+    /* Línea corta solo en la zona del puente */
+    const bridgeLeft=Math.min(...stringX)-30;
+    const bridgeRight=Math.max(...stringX)+30;
+    ctx.beginPath();ctx.moveTo(bridgeLeft,hitY);ctx.lineTo(bridgeRight,hitY);ctx.stroke();
+    ctx.setLineDash([]);ctx.restore();
+
+    /* Círculos de golpe sobre el puente */
+    for(let i=0;i<LANES;i++){
+      const x=laneX(i),f=keyFlash[i],col=COLORS[i],glw=GLOW[i];
+      ctx.save();
+      /* Halo externo */
+      ctx.beginPath();ctx.arc(x,hitY,HIT_R+5,0,Math.PI*2);
+      const halo=ctx.createRadialGradient(x,hitY,HIT_R,x,hitY,HIT_R+10);
+      halo.addColorStop(0,col+(f>.5?'55':'18'));halo.addColorStop(1,col+'00');
+      ctx.fillStyle=halo;ctx.fill();
+      /* Círculo principal */
+      ctx.beginPath();ctx.arc(x,hitY,HIT_R,0,Math.PI*2);
+      const g=ctx.createRadialGradient(x,hitY,0,x,hitY,HIT_R);
+      g.addColorStop(0,col+(f>.5?'dd':'4a'));g.addColorStop(1,col+'00');
+      ctx.fillStyle=g;ctx.fill();
+      ctx.strokeStyle=f>.5?glw:col+'66';ctx.lineWidth=2.5;
+      if(f>.5){ctx.shadowBlur=15;ctx.shadowColor=glw;}
+      ctx.stroke();
+      /* Nombre de cuerda */
+      ctx.shadowBlur=0;
+      ctx.fillStyle=f>.5?'#fff':col+'99';
+      ctx.font='bold 9px Nunito,sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(['G','C','E','A'][i],x,hitY);
+      ctx.restore();
+      if(keyFlash[i]>0)keyFlash[i]=Math.max(0,keyFlash[i]-.09);
+    }
+  }
+
+  function drawNotes(dt){
+    const spd=DIFFS[diff].speed;
+    for(const n of notes){
+      if(n.hit||n.missed)continue;
+      n.y+=spd*dt;
+      if(n.y>hitY+NOTE_R*2){
+        n.missed=true;
+        if(diff!=='zen'){streak=0;multiplier=1;updStats();}
+        continue;
+      }
+      const x=laneX(n.lane),y=n.y,col=COLORS[n.lane],glw=GLOW[n.lane];
+      const prox=Math.max(0,1-Math.abs(y-hitY)/(H*.55));
+      ctx.save();
+      ctx.shadowBlur=18*prox;ctx.shadowColor=glw;
+      /* Nota circular con gradiente */
+      ctx.beginPath();ctx.arc(x,y,NOTE_R,0,Math.PI*2);
+      const g=ctx.createRadialGradient(x-4,y-4,2,x,y,NOTE_R);
+      g.addColorStop(0,'#fff');g.addColorStop(.28,glw);g.addColorStop(1,col);
+      ctx.fillStyle=g;ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.5;ctx.stroke();
+      /* Pétalos al acercarse */
+      if(prox>.55){
+        const alpha=Math.round(prox*180).toString(16).padStart(2,'0');
+        for(let p=0;p<4;p++){
+          const pa=(p/4)*Math.PI*2;
+          ctx.beginPath();ctx.arc(x+Math.cos(pa)*(NOTE_R+5),y+Math.sin(pa)*(NOTE_R+5),3,0,Math.PI*2);
+          ctx.fillStyle=glw+alpha;ctx.fill();
+        }
+      }
+      /* Letra tecla */
+      ctx.shadowBlur=0;
+      ctx.fillStyle='rgba(0,0,0,.72)';
+      ctx.font='bold 11px Nunito,sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(['A','S','D','F'][n.lane],x,y);
+      ctx.restore();
+    }
+    notes=notes.filter(n=>n.y<H+50);
+  }
+
+  function drawParticles(dt){
+    for(const p of particles){
+      p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=200*dt;
+      p.life-=dt*(p.flower?1.4:1.9);if(p.life<=0)continue;
+      ctx.save();ctx.globalAlpha=Math.min(1,p.life);
+      if(p.flower){
+        ctx.fillStyle=p.col;ctx.translate(p.x,p.y);ctx.rotate(p.life*3);
+        ctx.beginPath();
+        for(let i=0;i<5;i++){
+          const a=(i/5)*Math.PI*2-Math.PI/2,a2=((i+.5)/5)*Math.PI*2-Math.PI/2;
+          const r=p.r*p.life,ri=r*.4;
+          i===0?ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r):ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+          ctx.lineTo(Math.cos(a2)*ri,Math.sin(a2)*ri);
+        }
+        ctx.closePath();ctx.fill();
+      } else {
+        ctx.fillStyle=p.col;
+        ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();
+    }
+    particles=particles.filter(p=>p.life>0);
+  }
+
+  function loop(ts){
+    if(!running||paused)return;
+    const dt=Math.min((ts-lastTime)/1000,.05);lastTime=ts;
+    const prog=(ts-songStart)/SONG_DUR;
+    document.getElementById('prog-fill').style.width=Math.min(100,prog*100)+'%';
+    diffScaleTimer+=dt;
+    if(diffScaleTimer>20&&!['zen','easy'].includes(diff)){
+      baseInterval=Math.max(DIFFS[diff].interval*.6,baseInterval-13);diffScaleTimer=0;
+    }
+    patTimer+=dt*1000;
+    if(patTimer>=baseInterval){patTimer=0;spawnBeat();}
+    drawBg();drawNotes(dt);drawParticles(dt);
+    if(prog>=1){endGame();return;}
+    animId=requestAnimationFrame(loop);
+  }
+
+  /* ── PAUSA / SALIR ── */
+  function showStep(id){
+    ['menu-step','pause-step','name-step'].forEach(s=>document.getElementById(s).style.display='none');
+    document.getElementById(id).style.display='flex';overlay.style.display='flex';
+  }
+
+  function updateViz(){
+    if(!running||paused)return;
+    ['vb0','vb1','vb2','vb3'].forEach(id=>document.getElementById(id).style.height=(4+Math.random()*14)+'px');
+  }
+
+  function pauseGame(){
+    if(!running||paused)return;
+    paused=true;cancelAnimationFrame(animId);clearInterval(vizTimer);
+    ['vb0','vb1','vb2','vb3'].forEach(id=>document.getElementById(id).style.height='4px');
+    stopMusic();
+    document.getElementById('pause-btn').textContent='▶ SEGUIR';
+    document.getElementById('pause-btn').classList.add('active');
+    document.getElementById('ps-score-val').textContent=score.toLocaleString();
+    showStep('pause-step');
+  }
+
+  function resumeGame(){
+    if(!running||!paused)return;
+    paused=false;overlay.style.display='none';
+    fadeInMusic();startMusic();
+    document.getElementById('pause-btn').textContent='⏸ PAUSA';
+    document.getElementById('pause-btn').classList.remove('active');
+    vizTimer=setInterval(updateViz,80);
+    const now=performance.now();songStart+=now-lastTime;lastTime=now;
+    animId=requestAnimationFrame(loop);
+  }
+
+  function quitToMenu(){
+    running=false;paused=false;
+    cancelAnimationFrame(animId);clearInterval(vizTimer);
+    ['vb0','vb1','vb2','vb3'].forEach(id=>document.getElementById(id).style.height='4px');
+    stopMusic();notes=[];particles=[];keyFlash=[0,0,0,0];
+    score=0;streak=0;multiplier=1;updStats();
+    document.getElementById('prog-fill').style.width='0%';
+    document.getElementById('pause-btn').textContent='⏸ PAUSA';
+    document.getElementById('pause-btn').classList.remove('active');
+    document.getElementById('pause-btn').style.display='none';
+    document.getElementById('start-btn').textContent='¡Tocar! 🤙';
+    showStep('menu-step');
+  }
+
+  function startGame(){
+    initAudio();ensureAC();
+    notes=[];particles=[];keyFlash=[0,0,0,0];
+    score=0;streak=0;multiplier=1;maxStreak=0;totalNotes=0;hitNotes=0;
+    patTimer=0;patIdx=0;diffScaleTimer=0;
+    baseInterval=DIFFS[diff].interval;
+    updStats();
+    const cfg=DIFFS[diff];
+    badge.textContent=cfg.label;badge.style.background=cfg.color+'22';
+    badge.style.color=cfg.color;badge.style.border='1px solid '+cfg.color+'55';
+    document.getElementById('prog-fill').style.width='0%';
+    overlay.style.display='none';running=true;paused=false;
+    document.getElementById('pause-btn').style.display='inline-flex';
+    document.getElementById('pause-btn').textContent='⏸ PAUSA';
+    document.getElementById('pause-btn').classList.remove('active');
+    songStart=performance.now();lastTime=performance.now();
+    startMusic();
+    vizTimer=setInterval(updateViz,80);
+    animId=requestAnimationFrame(loop);
+  }
+
+  function endGame(){
+    running=false;cancelAnimationFrame(animId);clearInterval(vizTimer);stopMusic();
+    ['vb0','vb1','vb2','vb3'].forEach(id=>document.getElementById(id).style.height='4px');
+    const acc=totalNotes>0?Math.round(hitNotes/totalNotes*100):0;
+    let grade,gradeColor;
+    if(acc>=95){grade='S 🌺';gradeColor='#fbbf24';}
+    else if(acc>=85){grade='A 🌊';gradeColor='#4ade80';}
+    else if(acc>=70){grade='B 🌴';gradeColor='#67e8f9';}
+    else if(acc>=55){grade='C 🐢';gradeColor='#fbbf24';}
+    else if(acc>=40){grade='D 🌧';gradeColor='#f87171';}
+    else{grade='F 🌋';gradeColor='#9f1239';}
+    overlay.style.display='flex';menuStep.style.display='none';nameStep.style.display='flex';
+    document.getElementById('pause-step').style.display='none';
+    document.getElementById('result-box').style.display='block';
+    document.getElementById('r-grade').textContent=grade;
+    document.getElementById('r-grade').style.color=gradeColor;
+    document.getElementById('r-score').textContent=score.toLocaleString();
+    document.getElementById('r-details').textContent=
+      'Nivel: '+DIFFS[diff].label+' | Precisión: '+acc+'% | Mejor racha: '+maxStreak;
+    document.getElementById('name-input').value='';
+    document.getElementById('name-input').focus();
+    document.getElementById('start-btn').textContent='¡Tocar! 🤙';
+    window._lastResult={score,diff,maxStreak,acc,grade};
+  }
+
+  function saveScore(name){
+    const r=window._lastResult;if(!r)return;
+    localScores.push({name:name||'Anónimo',score:r.score,diff:r.diff,streak:r.maxStreak,acc:r.acc,ts:Date.now()});
+    localScores.sort((a,b)=>b.score-a.score);
+    if(localScores.length>30)localScores=localScores.slice(0,30);
+    localStorage.setItem('uke-scores2',JSON.stringify(localScores));
+  }
+
+  function backToMenu(){
+    nameStep.style.display='none';menuStep.style.display='flex';
+    document.getElementById('result-box').style.display='none';
+    document.getElementById('pause-btn').style.display='none';
+  }
+
+  /* ── EVENTOS ── */
+  document.querySelectorAll('.diff-card').forEach(c=>{
+    c.addEventListener('click',()=>{
+      document.querySelectorAll('.diff-card').forEach(x=>x.classList.remove('sel'));
+      c.classList.add('sel');diff=c.dataset.d;
+    });
+  });
+  document.getElementById('start-btn').addEventListener('click',()=>{if(!running)startGame();});
+  document.getElementById('pause-btn').addEventListener('click',()=>{if(paused)resumeGame();else pauseGame();});
+  document.getElementById('ps-resume').addEventListener('click',resumeGame);
+  document.getElementById('ps-quit').addEventListener('click',quitToMenu);
+  document.getElementById('name-submit').addEventListener('click',()=>{
+    saveScore(document.getElementById('name-input').value.trim()||'Anónimo');backToMenu();
+  });
+  document.getElementById('name-input').addEventListener('keydown',e=>{
+    if(e.key==='Enter')document.getElementById('name-submit').click();
+  });
+  document.getElementById('name-skip').addEventListener('click',()=>{saveScore('Anónimo');backToMenu();});
+  document.getElementById('mute-btn').addEventListener('click',function(){
+    muted=!muted;this.textContent=muted?'🔇 Sonido':'🔊 Silencio';
+    if(masterGain&&ac)masterGain.gain.setTargetAtTime(muted?0:.32,ac.currentTime,.05);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();if(running){if(paused)resumeGame();else pauseGame();}return;}
+    const l=KMAP[e.key.toLowerCase()];
+    if(l!==undefined){e.preventDefault();hitLane(l);}
+  });
+  document.querySelectorAll('.key-btn').forEach(b=>{
+    b.addEventListener('pointerdown',e=>{e.preventDefault();hitLane(parseInt(b.dataset.lane));});
+  });
+})();
+</script>
+</body>
+</html>
